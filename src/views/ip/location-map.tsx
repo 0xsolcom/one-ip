@@ -3,12 +3,20 @@ import { ToolCard, Pending } from "@/components/toolkit";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import { attachMapLayers, loadMapConfig, mapExternalUrl } from "@/lib/map";
+import { maskedIp } from "@/lib/network";
 import type { Geo } from "@/lib/types";
+import { hideIpAtom } from "@/store/privacy";
+import { useAtomValue } from "jotai";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ExternalLink, LocateFixed } from "lucide-react";
+import "./ip.css";
+
+const mapNoteClass =
+  "mt-[5px] text-[10px] leading-normal text-muted-foreground";
 
 export function LocationMap({ geo }: { geo: Geo }) {
+  const hidden = useAtomValue(hideIpAtom);
   const { latitude, longitude } = geo;
   const valid =
     typeof latitude === "number" &&
@@ -21,7 +29,7 @@ export function LocationMap({ geo }: { geo: Geo }) {
     [geo.country, geo.region, geo.city]
       .filter(Boolean)
       .filter((value, index, all) => all.indexOf(value) === index)
-      .join(" · ") || t("IP 归属位置");
+      .join(" · ") || t("ip.ipLocation");
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const [visible, setVisible] = useState(false);
@@ -62,8 +70,8 @@ export function LocationMap({ geo }: { geo: Geo }) {
         L.control
           .zoom({
             position: "bottomright",
-            zoomInTitle: t("放大地图"),
-            zoomOutTitle: t("缩小地图"),
+            zoomInTitle: t("ip.zoomIn"),
+            zoomOutTitle: t("ip.zoomOut"),
           })
           .addTo(instance);
         const mapInstance = instance;
@@ -73,7 +81,10 @@ export function LocationMap({ geo }: { geo: Geo }) {
             L.tileLayer,
             mapInstance,
             config,
-            () => setLoaded(true),
+            () => {
+              setLoaded(true);
+              setTileError(false);
+            },
             () => setTileError(true),
           );
         });
@@ -114,16 +125,16 @@ export function LocationMap({ geo }: { geo: Geo }) {
   return (
     <ToolCard
       title={
-        <span className="ip-map-heading">
-          <span>{t("地理位置 · 地图")}</span>
+        <span className="flex items-center justify-between gap-2">
+          <span>{t("ip.locationMap")}</span>
           {valid && (
             <span className="flex items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={t("回到归属位置")}
-                title={t("回到归属位置")}
+                aria-label={t("ip.recenterLocation")}
+                title={t("ip.recenterLocation")}
                 onClick={() =>
                   map.current?.setView([latitude, longitude], 7, {
                     animate: false,
@@ -137,8 +148,8 @@ export function LocationMap({ geo }: { geo: Geo }) {
                   href={mapExternalUrl(latitude, longitude, location)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={t("查看大图")}
-                  title={t("查看大图")}
+                  aria-label={t("ip.viewLargerMap")}
+                  title={t("ip.viewLargerMap")}
                 >
                   <ExternalLink className="size-4" />
                 </a>
@@ -151,42 +162,51 @@ export function LocationMap({ geo }: { geo: Geo }) {
     >
       {valid ? (
         <>
-          <div className="ip-map-location">
+          <div className="mb-1.5 flex flex-wrap [align-items:start] justify-between gap-x-2 gap-y-1 text-[12px]">
             <span>{location}</span>
-            <span>
+            <span className="text-[10px] text-muted-foreground tabular-nums">
               {latitude.toFixed(2)}, {longitude.toFixed(2)}
             </span>
           </div>
-          <div className="ip-map-frame">
+          <div className="relative overflow-hidden rounded-[8px] border border-border">
             <div
               ref={container}
-              className="ip-location-map exit-map"
-              aria-label={t("{0} 的大致地理位置", [geo.ip])}
+              className="ip-location-map exit-map z-0 h-60 w-full min-w-0 max-md:h-45"
+              aria-label={t("ip.approximateLocationOf", [
+                maskedIp(geo.ip, hidden),
+              ])}
+              aria-busy={!loaded && !tileError}
             />
             {!loaded && !tileError && (
-              <div className="ip-map-loading">
-                <Pending>{t("正在加载地图…")}</Pending>
+              <div
+                className="pointer-events-none absolute inset-0 grid place-items-center bg-muted text-[12px]"
+                role="status"
+              >
+                <Pending>{t("ip.loadingMap")}</Pending>
               </div>
             )}
           </div>
           {tileError && (
-            <p className="ip-map-error" role="status">
-              {t("地图底图暂不可用，归属信息仍可查看。")}{" "}
+            <p className={mapNoteClass} role="status">
+              {t("ip.mapTilesAreUnavailableLocationDetailsRemainAvailable")}{" "}
               <button
                 type="button"
+                className="cursor-pointer text-primary underline"
                 onClick={() => setAttempt((value) => value + 1)}
               >
-                {t("重试")}
+                {t("common.retry")}
               </button>
             </p>
           )}
-          <p className="ip-map-caption">
+          <p className={mapNoteClass}>
             {geo.source ? `${geo.source} · ` : ""}
-            {t("IP 大致归属位置，非设备精确定位。")}
+            {t("ip.approximateIpLocationDeviceSExactPosition")}
           </p>
         </>
       ) : (
-        <p className="small muted">{t("暂无经纬度信息，无法显示地图。")}</p>
+        <p className="text-[0.78rem] text-muted-foreground">
+          {t("ip.noCoordinatesAvailableToDisplayAMap")}
+        </p>
       )}
     </ToolCard>
   );

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useTheme } from "@/hooks/use-theme";
 import { t } from "@/i18n";
+import { cn } from "@/lib/utils";
 import type { ProbeResult } from "@/views/link/api";
 import { gsap } from "gsap";
 import { AnimatedValue } from "./animated-value";
@@ -10,9 +11,11 @@ import { Pending } from "./toolkit";
 export function LatencyBadge({
   result,
   running,
+  className,
 }: {
   result?: ProbeResult;
   running: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const { resolvedTheme } = useTheme();
@@ -58,10 +61,11 @@ export function LatencyBadge({
   return (
     <span
       ref={ref}
-      className="ping-ms latency-badge"
-      title={t(
-        "浏览器 HTTP 请求耗时中位数；颜色与显示的中位数一致，非 ICMP 延迟",
+      className={cn(
+        "inline-flex min-w-[42px] shrink-0 justify-center rounded-[6px] px-1.5 py-0.5 text-[0.8rem] font-semibold whitespace-nowrap tabular-nums max-xs:text-[0.68rem]",
+        className,
       )}
+      title={t("common.medianBrowserHttpRequestTimeColorsMatchDisplayed")}
     >
       <AnimatedValue value={pending}>
         {pending ? (
@@ -72,7 +76,7 @@ export function LatencyBadge({
             ms
           </>
         ) : (
-          <span>{result?.samples.length ? t("未连通") : "—"}</span>
+          <span>{result?.samples.length ? t("common.unreachable") : "—"}</span>
         )}
       </AnimatedValue>
     </span>

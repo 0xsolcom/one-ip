@@ -1,11 +1,13 @@
 import { CompactText } from "@/components/compact-text";
 import { CountryFlag } from "@/components/country-flag";
+import { DataTable } from "@/components/data-table";
 import { NumberTicker } from "@/components/number-ticker";
-import { DataTable, Pending } from "@/components/toolkit";
+import { siteCellClass } from "@/components/site-logo";
+import { Pending } from "@/components/toolkit";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { t } from "@/i18n";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { LegacyColumnDef as ColumnDef } from "@tanstack/react-table/legacy";
 import type { PingResponse } from "../api";
 
 const formatLatency = (value: number) => value.toFixed(1);
@@ -23,24 +25,24 @@ interface Row {
 const columns: ColumnDef<Row>[] = [
   {
     accessorKey: "name",
-    header: t("节点"),
+    header: t("ping.node"),
     cell: ({ row }) => (
-      <span className="site-cell">
+      <span className={siteCellClass}>
         <CountryFlag code={row.original.country} />
-        <CompactText text={row.original.name} />
+        <CompactText text={row.original.name} className="flex-1" />
       </span>
     ),
   },
   {
     accessorKey: "status",
-    header: t("状态"),
+    header: t("common.status"),
     cell: ({ row }) =>
-      row.original.status === t("测试中...") ? (
-        <Pending>{t("测试中...")}</Pending>
+      row.original.status === t("common.testing") ? (
+        <Pending>{t("common.testing")}</Pending>
       ) : (
         <Badge
           variant={
-            row.original.status === t("失败") ||
+            row.original.status === t("ping.failed") ||
             row.original.avg == null ||
             row.original.avg < 0
               ? "destructive"
@@ -53,7 +55,7 @@ const columns: ColumnDef<Row>[] = [
   },
   ...(["min", "avg", "max"] as const).map((key, i) => ({
     accessorKey: key,
-    header: [t("最小"), t("平均"), t("最大")][i],
+    header: [t("ping.minimum"), t("ping.average"), t("ping.maximum")][i],
     cell: ({ row }: { row: { original: Row } }) =>
       row.original[key] == null ? (
         "—"
@@ -69,7 +71,7 @@ const columns: ColumnDef<Row>[] = [
   })),
   {
     accessorKey: "loss",
-    header: t("丢包"),
+    header: t("common.packetLoss"),
     cell: ({ row }) =>
       row.original.loss == null ? (
         "—"
@@ -80,6 +82,27 @@ const columns: ColumnDef<Row>[] = [
       ),
   },
 ];
+
+// Column widths, cell padding and latency-tinted rows for the shared DataTable markup.
+const pingTableClass = [
+  // Flat (no card radius) inside the ping lookup page.
+  "rounded-none bg-transparent",
+  "[&_table]:min-w-[620px] [&_table]:table-fixed [&_th:first-child]:w-[32%]",
+  "[&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2",
+  "[&_td:not(:first-child)]:whitespace-nowrap [&_td:not(:first-child)]:tabular-nums",
+  "max-md:[&_table]:min-w-[520px] max-md:[&_th:first-child]:w-[160px] max-md:[&_td]:px-1.5 max-md:[&_th]:px-1.5",
+  "[&_tbody_tr[data-row-id]]:bg-[color-mix(in_srgb,var(--ping-row-color)_9%,transparent)]",
+  "[&_tbody_tr[data-row-id]]:transition-[background-color] [&_tbody_tr[data-row-id]]:duration-200 [&_tbody_tr[data-row-id]]:ease-[ease]",
+  "[&_tbody_tr[data-row-id]:hover]:bg-[color-mix(in_srgb,var(--ping-row-color)_16%,transparent)]",
+  "motion-reduce:[&_tbody_tr[data-row-id]]:transition-none motion-reduce:[&_tbody_tr[data-row-id]]:duration-0",
+].join(" ");
+
+const pingRowClass = {
+  fast: "[--ping-row-color:var(--success)]",
+  good: "[--ping-row-color:var(--good)]",
+  slow: "[--ping-row-color:var(--warning)]",
+  danger: "[--ping-row-color:var(--danger)]",
+} as const;
 
 export function PingResults({
   data,
@@ -95,13 +118,13 @@ export function PingResults({
     status:
       item.result.status === "finished"
         ? item.result.stats?.avg == null || item.result.stats.avg < 0
-          ? t("无响应")
-          : t("完成")
+          ? t("common.noResponse")
+          : t("common.completeLabel")
         : item.result.status === "failed"
-          ? t("失败")
+          ? t("ping.failed")
           : pending
-            ? t("测试中...")
-            : t("未完成"),
+            ? t("common.testing")
+            : t("common.incomplete"),
     ...item.result.stats,
   }));
   rows.sort((a, b) => {
@@ -115,18 +138,18 @@ export function PingResults({
     <Card>
       <CardContent>
         <DataTable
-          className="ping-table"
+          className={pingTableClass}
           getRowClassName={(row) =>
             row.avg == null ||
             !Number.isFinite(row.avg) ||
             row.avg < 0 ||
-            row.status === t("失败")
-              ? "ping-row-danger"
+            row.status === t("ping.failed")
+              ? pingRowClass.danger
               : row.avg < 100
-                ? "ping-row-fast"
+                ? pingRowClass.fast
                 : row.avg < 400
-                  ? "ping-row-good"
-                  : "ping-row-slow"
+                  ? pingRowClass.good
+                  : pingRowClass.slow
           }
           data={rows}
           columns={columns}
@@ -135,7 +158,11 @@ export function PingResults({
           animateSorting
           animateEntries
           empty={
-            pending ? <Pending>{t("等待远端探针...")}</Pending> : t("暂无结果")
+            pending ? (
+              <Pending>{t("ping.waitingForRemoteProbes")}</Pending>
+            ) : (
+              t("common.noResults")
+            )
           }
         />
       </CardContent>

@@ -7,42 +7,36 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { PageHelpAlert } from "@/components/page-help-alert";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import { AppLayout } from "@/layout";
-import { legacyRoutes } from "@/layout/routes";
+import { browserChecks, legacyRoutes } from "@/layout/routes";
 import { ToolLayout } from "@/layout/tool-layout";
-import { aiPlatforms } from "@/views/ai/platforms";
 
-const PlatformDiagnostics = lazy(() => import("@/views/ai"));
-const ModuleOverview = lazy(() => import("@/views/module-overview"));
 const HomePage = lazy(() => import("@/views/home"));
 const ClaudePage = lazy(() => import("@/views/claude"));
 const GptPage = lazy(() => import("@/views/gpt"));
 const IpPage = lazy(() => import("@/views/ip"));
 const LinkPage = lazy(() => import("@/views/link"));
 const BrowserPage = lazy(() => import("@/views/browser"));
-const ChallengesPage = lazy(() => import("@/views/browser/challenges"));
 const PingPage = lazy(() => import("@/views/ping"));
 const StatusPage = lazy(() => import("@/views/status"));
-const SubdomainsPage = lazy(() => import("@/views/subdomains"));
+const DnsLeakPage = lazy(() => import("@/views/dns-exit"));
+const WebRtcLeakPage = lazy(() => import("@/views/webrtc/leak-page"));
+const SpeedtestPage = lazy(() => import("@/views/network/speedtest"));
 const WhoisPage = lazy(() => import("@/views/whois"));
-const ClaudeStatusPage = lazy(() => import("@/views/claude/status"));
-const GptStatusPage = lazy(() => import("@/views/gpt/status"));
-const CdnPage = lazy(() => import("@/views/cdn"));
-const DnsExitPage = lazy(() => import("@/views/dns-exit"));
-const ApiUsagePage = lazy(() => import("@/views/api-usage"));
 const PolicyPage = lazy(() => import("@/views/policy"));
+
 function Redirect({ to }: { to: string }) {
   const { search, hash } = useLocation();
   const { ip } = useParams();
+  const [pathname, query] = to.split("?");
   return (
     <Navigate
       replace
       to={{
-        pathname: ip ? `${to}/${encodeURIComponent(ip)}` : to,
-        search,
+        pathname: ip ? `${pathname}/${encodeURIComponent(ip)}` : pathname,
+        search: query ? `?${query}` : search,
         hash,
       }}
     />
@@ -54,73 +48,41 @@ export function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="docs/api" element={<ApiUsagePage />} />
         <Route path="terms" element={<PolicyPage page="terms" />} />
         <Route path="privacy" element={<PolicyPage page="privacy" />} />
-        <Route path="network" element={<ToolLayout group="network" />}>
-          <Route
-            index
-            element={<ModuleOverview key="network" group="network" />}
-          />
+        <Route element={<ToolLayout />}>
           <Route path="ip">
             <Route index element={<IpPage />} />
             <Route path=":ip" element={<IpPage />} />
           </Route>
-          <Route path="subdomains" element={<SubdomainsPage />} />
           <Route path="whois" element={<WhoisPage />} />
-          <Route path="connectivity" element={<LinkPage />} />
+          <Route path="leak">
+            <Route index element={<Navigate replace to="/leak/dns" />} />
+            <Route path="dns" element={<DnsLeakPage />} />
+            <Route path="webrtc" element={<WebRtcLeakPage />} />
+          </Route>
+          <Route path="unlock">
+            <Route index element={<Navigate replace to="/unlock/sites" />} />
+            <Route path="sites" element={<LinkPage />} />
+            <Route path="gpt" element={<GptPage />} />
+            <Route path="claude" element={<ClaudePage />} />
+          </Route>
+          <Route path="speedtest" element={<SpeedtestPage />} />
           <Route path="ping" element={<PingPage />} />
-          <Route path="cdn" element={<CdnPage />} />
-          <Route path="dns" element={<DnsExitPage />} />
-        </Route>
-        <Route path="browser" element={<ToolLayout group="browser" />}>
-          <Route
-            index
-            element={<ModuleOverview key="browser" group="browser" />}
-          />
-          {[
-            "environment",
-            "fingerprint",
-            "consistency",
-            "automation",
-            "privacy",
-          ].map((page) => (
+          <Route path="status" element={<StatusPage />} />
+          <Route path="browser">
             <Route
-              key={page}
-              path={page}
-              element={<BrowserPage key={page} page={page} />}
+              index
+              element={<Navigate replace to="/browser/environment" />}
             />
-          ))}
-          <Route path="challenges" element={<ChallengesPage />} />
-        </Route>
-        <Route path="ai" element={<ToolLayout group="ai" />}>
-          <Route index element={<ModuleOverview key="ai" group="ai" />} />
-          <Route path="gpt" element={<GptPage />} />
-          <Route path="claude" element={<ClaudePage />} />
-          {aiPlatforms
-            .filter((platform) => !["gpt", "claude"].includes(platform.id))
-            .map((platform) => (
+            {browserChecks.map((page) => (
               <Route
-                key={platform.id}
-                path={platform.id}
-                element={
-                  <PlatformDiagnostics key={platform.id} platform={platform} />
-                }
+                key={page}
+                path={page}
+                element={<BrowserPage key={page} page={page} />}
               />
             ))}
-        </Route>
-        <Route path="status">
-          <Route
-            index
-            element={
-              <>
-                <PageHelpAlert />
-                <StatusPage />
-              </>
-            }
-          />
-          <Route path="openai" element={<GptStatusPage />} />
-          <Route path="claude" element={<ClaudeStatusPage />} />
+          </Route>
         </Route>
         {Object.entries(legacyRoutes).map(([from, to]) => (
           <Route key={from} path={from} element={<Redirect to={to} />} />
@@ -128,10 +90,10 @@ export function App() {
         <Route
           path="*"
           element={
-            <section className="status-line">
-              <h1>{t("404 · 页面不存在")}</h1>
+            <section className="py-5 text-center text-[0.88rem] leading-[1.8] text-muted-foreground">
+              <h1>{t("navigation.pageNotFound")}</h1>
               <Button variant="outline" asChild>
-                <Link to="/">{t("返回概览")}</Link>
+                <Link to="/">{t("navigation.backToOverview")}</Link>
               </Button>
             </section>
           }

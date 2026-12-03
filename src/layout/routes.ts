@@ -1,79 +1,118 @@
 import { t } from "@/i18n";
-import { aiPlatforms } from "@/views/ai/platforms";
 
+/**
+ * Feature groups that own several pages. They are no longer rendered as
+ * header links; every page is reached from the flat tool directory instead.
+ */
 export const navigationRoutes = [
-  { value: "/", label: t("概览"), short: t("概览") },
-  { value: "/ai/", label: t("AI 检测"), short: "AI" },
-  { value: "/status/", label: t("服务状态"), short: t("状态") },
-  { value: "/network/", label: t("网络检测"), short: t("网络") },
-  { value: "/browser/", label: t("浏览器检测"), short: t("浏览器") },
+  {
+    path: "/leak",
+    label: t("navigation.leakTest"),
+    short: t("navigation.leakTestShort"),
+  },
+  {
+    path: "/unlock",
+    label: t("navigation.networkUnlock"),
+    short: t("navigation.networkUnlockShort"),
+  },
+  {
+    path: "/speedtest",
+    label: t("navigation.speedtest"),
+    short: t("navigation.speedtestShort"),
+  },
 ] as const;
-export const toolGroups = {
-  network: [
-    { path: "/network/connectivity", label: t("网站连通与出口") },
-    { path: "/network/dns", label: t("DNS 出口") },
-    { path: "/network/cdn", label: t("CDN 节点") },
-    { path: "/network/ip", label: t("IP 检测") },
-    { path: "/network/subdomains", label: t("子域名查询") },
-    { path: "/network/whois", label: "WHOIS" },
-    { path: "/network/ping", label: t("全球 Ping") },
-  ],
-  browser: [
-    { path: "/browser/environment", label: t("环境信息") },
-    { path: "/browser/fingerprint", label: t("指纹检测") },
-    { path: "/browser/consistency", label: t("环境一致性") },
-    { path: "/browser/automation", label: t("自动化特征") },
-    { path: "/browser/privacy", label: t("权限与隐私") },
-    { path: "/browser/challenges", label: t("人机校验") },
-  ],
-  ai: aiPlatforms.map((platform) => ({
-    path: `/ai/${platform.id}`,
-    label: platform.name,
-  })),
-} as const;
-export const legacyRoutes: Record<string, string> = {
-  "/query": "/network/ip",
-  "/query/ip": "/network/ip",
-  "/query/ip/:ip": "/network/ip",
-  "/query/whois": "/network/whois",
-  "/ip": "/network/ip",
-  "/ip/:ip": "/network/ip",
-  "/whois": "/network/whois",
-  "/link": "/network/connectivity",
-  "/network/link": "/network/connectivity",
-  "/network/exits": "/network/connectivity",
-  "/ping": "/network/ping",
-  "/cdn": "/network/cdn",
-  "/dns-exit": "/network/dns",
-  "/network/dns-exit": "/network/dns",
-  "/webrtc": "/browser/privacy",
-  "/network/webrtc": "/browser/privacy",
-  "/browser/webrtc": "/browser/privacy",
-  "/gpt": "/ai/gpt",
-  "/claude": "/ai/claude",
-  "/gpt/status.html": "/status/openai",
-  "/claude/status.html": "/status/claude",
-  "/ai/gpt/status": "/status/openai",
-  "/ai/claude/status": "/status/claude",
-};
-export function activeNavigationRoute(pathname: string) {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return "/";
-  for (const [group, routes] of Object.entries(toolGroups)) {
-    if (path === `/${group}` || routes.some((route) => route.path === path))
-      return `/${group}/`;
-  }
-  if (/^\/network\/ip\/[^/]+$/.test(path)) return "/network/";
-  return /^\/status(?:\/(?:openai|claude))?$/.test(path)
-    ? "/status/"
-    : "not-found";
-}
+export type NavigationPath = (typeof navigationRoutes)[number]["path"];
 
-export function visibleTools(
-  group: keyof typeof toolGroups,
-  challengesConfigured: boolean,
-) {
-  return toolGroups[group].filter(
-    (tool) => tool.path !== "/browser/challenges" || challengesConfigured,
+export const browserChecks = [
+  "environment",
+  "fingerprint",
+  "checks",
+  "privacy",
+] as const;
+
+/** Pages inside each feature group (URL structure only, not rendered as tabs). */
+export const pageTabs: Partial<
+  Record<NavigationPath, readonly { path: string; label: string }[]>
+> = {
+  "/leak": [
+    { path: "/leak/dns", label: t("navigation.dnsLeak") },
+    { path: "/leak/webrtc", label: t("navigation.webrtcLeak") },
+  ],
+  "/unlock": [
+    { path: "/unlock/sites", label: t("navigation.unlockSites") },
+    { path: "/unlock/gpt", label: "ChatGPT" },
+    { path: "/unlock/claude", label: "Claude" },
+  ],
+};
+
+/** Other first-level pages. */
+export const secondaryRoutes = [
+  "/",
+  "/ip",
+  "/whois",
+  "/ping",
+  "/status",
+  ...browserChecks.map((page) => `/browser/${page}`),
+] as const;
+
+/** Old paths that still resolve; `:ip` is carried over when present. */
+export const legacyRoutes: Record<string, string> = {
+  "/lookup": "/ip",
+  "/lookup/ip": "/ip",
+  "/lookup/ip/:ip": "/ip",
+  "/lookup/whois": "/whois",
+  "/query": "/ip",
+  "/query/ip": "/ip",
+  "/query/ip/:ip": "/ip",
+  "/query/whois": "/whois",
+  "/network": "/unlock/sites",
+  "/network/ip": "/ip",
+  "/network/ip/:ip": "/ip",
+  "/network/whois": "/whois",
+  "/network/connectivity": "/unlock/sites",
+  "/network/link": "/unlock/sites",
+  "/network/exits": "/unlock/sites",
+  "/network/dns": "/leak/dns",
+  "/network/speedtest": "/speedtest",
+  "/connectivity": "/unlock/sites",
+  "/link": "/unlock/sites",
+  "/dns": "/leak/dns",
+  "/network/ping": "/ping",
+  "/webrtc": "/leak/webrtc",
+  "/network/webrtc": "/leak/webrtc",
+  "/browser/webrtc": "/leak/webrtc",
+  "/browser/consistency": "/browser/checks",
+  "/browser/automation": "/browser/checks",
+  "/ai": "/unlock/gpt",
+  "/ai/gpt": "/unlock/gpt",
+  "/ai/claude": "/unlock/claude",
+  "/gpt": "/unlock/gpt",
+  "/claude": "/unlock/claude",
+  "/ai/status": "/status",
+  "/ai/status/openai": "/status?service=9",
+  "/ai/status/claude": "/status?service=4",
+  "/ai/gpt/status": "/status?service=9",
+  "/ai/claude/status": "/status?service=4",
+  "/status/openai": "/status?service=9",
+  "/status/claude": "/status?service=4",
+  "/gpt/status.html": "/status?service=9",
+  "/claude/status.html": "/status?service=4",
+};
+
+/**
+ * The header link that owns a path, "" for a known page outside the header,
+ * or "not-found".
+ */
+export function activeNavigationRoute(pathname: string): string {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (/^\/ip\/[^/]+$/.test(path)) return "";
+  const owner = navigationRoutes.find(
+    (route) =>
+      path === route.path ||
+      pageTabs[route.path]?.some((tab) => tab.path === path),
   );
+  if (owner) return owner.path;
+  return (secondaryRoutes as readonly string[]).includes(path)
+    ? ""
+    : "not-found";
 }

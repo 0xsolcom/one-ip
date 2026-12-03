@@ -5,7 +5,7 @@ import {
   activeNavigationRoute,
   navigationRoutes,
   legacyRoutes,
-  toolGroups,
+  pageTabs,
 } from "../src/layout/routes.ts";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -17,25 +17,25 @@ test("removed DNS and news routes have no page source or navigation entries", ()
     "src/views/claude/articles",
     "src/views/gpt/articles",
     "src/lib/article-paths.json",
-    "public/worker/dns.js",
+    "worker/dns.js",
     "public/claude",
   ])
     assert.equal(existsSync(path), false, path);
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /DnsPage|NewsPage|ArticlePage|articlePaths/);
-  assert.ok(navigationRoutes.every((route) => !/dns|news/.test(route.value)));
+  assert.ok(navigationRoutes.every((route) => !/dns|news/.test(route.path)));
 });
-test("animated navigation maps IP details and live status to their parent tools", () => {
+test("header navigation maps IP details and tabbed pages to their owner", () => {
   for (const route of navigationRoutes) {
-    assert.equal(activeNavigationRoute(route.value), route.value);
-    assert.equal(
-      activeNavigationRoute(route.value.replace(/\/$/, "") || "/"),
-      route.value,
-    );
+    assert.equal(activeNavigationRoute(route.path), route.path);
+    assert.equal(activeNavigationRoute(`${route.path}/`), route.path);
   }
-  assert.equal(activeNavigationRoute("/network/ip/1.1.1.1"), "/network/");
-  assert.equal(activeNavigationRoute("/status/claude"), "/status/");
-  assert.equal(activeNavigationRoute("/status/openai"), "/status/");
+  assert.equal(activeNavigationRoute("/ip/1.1.1.1"), "");
+  assert.equal(activeNavigationRoute("/leak/webrtc"), "/leak");
+  assert.equal(activeNavigationRoute("/unlock/claude/"), "/unlock");
+  // Reachable pages outside the header highlight no link.
+  for (const path of ["/", "/ip", "/whois", "/ping", "/status", "/browser/checks"])
+    assert.equal(activeNavigationRoute(path), "", path);
   for (const path of [
     "/dns/",
     "/news/",
@@ -43,10 +43,13 @@ test("animated navigation maps IP details and live status to their parent tools"
     "/claude/identity.html",
     "/missing",
     "/query/missing",
-    "/network/ping/missing",
+    "/ping/missing",
     "/ai/gpt/missing",
+    "/leak/missing",
+    "/browser/challenges",
+    "/ai/grok",
   ])
-    assert.equal(activeNavigationRoute(path), "not-found");
+    assert.equal(activeNavigationRoute(path), "not-found", path);
 });
 test("site logos use HTTPS icon URLs rather than bundled files", () => {
   const sites = json("src/views/home/sites.json");
@@ -80,29 +83,48 @@ test("production assets exclude deleted content and backend source", () => {
   );
 });
 
-test("tool routes select their grouped navigation", () => {
+test("routes are at most two levels deep and removed tools are gone", () => {
+  assert.deepEqual(
+    navigationRoutes.map((route) => route.path),
+    ["/leak", "/unlock", "/speedtest"],
+  );
+  const tabs = Object.values(pageTabs).flat();
   for (const path of [
-    "/network/connectivity/",
-    "/network/cdn/",
-    "/network/dns/",
-    "/network/ping/",
+    ...navigationRoutes.map((route) => route.path),
+    ...tabs.map((tab) => tab.path),
   ])
-    assert.equal(activeNavigationRoute(path), "/network/");
-  assert.equal(activeNavigationRoute("/network/whois/"), "/network/");
-  assert.equal(activeNavigationRoute("/ai/claude/"), "/ai/");
-  assert.equal(navigationRoutes.length, 5);
+    assert.ok(path.split("/").filter(Boolean).length <= 2, path);
+  for (const path of [
+    "src/views/subdomains",
+    "src/views/cdn",
+    "src/views/browser/challenges.tsx",
+    "src/views/ai/index.tsx",
+    "worker/subdomains.js",
+  ])
+    assert.equal(existsSync(path), false, path);
 });
 
-test("all module links map to exactly one parent and legacy paths redirect to canonical destinations", () => {
-  const paths = Object.values(toolGroups)
+test("tabs map to one owner and legacy paths redirect to live pages", () => {
+  const paths = Object.values(pageTabs)
     .flat()
-    .map((item) => item.path);
+    .map((tab) => tab.path);
   assert.equal(new Set(paths).size, paths.length);
-  for (const [group, routes] of Object.entries(toolGroups))
-    for (const route of routes)
-      assert.equal(activeNavigationRoute(route.path), `/${group}/`);
+  for (const [owner, tabs] of Object.entries(pageTabs))
+    for (const tab of tabs)
+      assert.equal(activeNavigationRoute(tab.path), owner);
   for (const to of Object.values(legacyRoutes))
-    assert.notEqual(activeNavigationRoute(to), "not-found", to);
-  assert.equal(legacyRoutes["/network/webrtc"], "/browser/privacy");
-  assert.equal(legacyRoutes["/ai/gpt/status"], "/status/openai");
+    assert.notEqual(activeNavigationRoute(to.split("?")[0]), "not-found", to);
+  assert.equal(legacyRoutes["/network/webrtc"], "/leak/webrtc");
+  assert.equal(legacyRoutes["/network/dns"], "/leak/dns");
+  assert.equal(legacyRoutes["/ai/claude"], "/unlock/claude");
+  assert.equal(legacyRoutes["/ai/gpt/status"], "/status?service=9");
+  assert.equal(legacyRoutes["/lookup/ip/:ip"], "/ip");
+  assert.equal(legacyRoutes["/network/connectivity"], "/unlock/sites");
+  assert.equal(legacyRoutes["/browser/automation"], "/browser/checks");
+  for (const from of Object.keys(legacyRoutes))
+    assert.equal(
+      activeNavigationRoute(from.replace(":ip", "1.1.1.1")),
+      "not-found",
+      from,
+    );
 });

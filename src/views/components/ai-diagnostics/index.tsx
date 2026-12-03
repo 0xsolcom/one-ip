@@ -65,73 +65,84 @@ export default function AiDiagnostics({ kind }: { kind: "claude" | "gpt" }) {
       );
   }, [ip, setHistory]);
   return (
-    <div className="ai-diagnostics">
+    <div>
       <PageHeading
         title={
           kind === "claude"
-            ? t("Claude AI 网络检测")
-            : t("ChatGPT · Codex 网络检测")
+            ? t("ai.claudeAiNetworkCheck")
+            : t("ai.chatgptCodexNetworkCheck")
         }
-        description=""
       />
-      <div className="ai-overview">
+      <div className="mb-3 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-3 max-sm:grid-cols-1">
         <ToolCard
           title={
             <div className="flex items-center justify-between gap-3">
               <span>
                 {label}
-                {t("出口")}
+                {t("ai.egress")}
               </span>
               <PrivacyToggle />
             </div>
           }
         >
-          <div className="ip-value text-primary">
+          <div className="mb-1 text-[1.5rem] leading-[1.45] font-bold wrap-anywhere text-primary max-sm:text-[1.2rem]">
             {exit.isPending ? (
-              <Pending>{t("正在检测出口…")}</Pending>
+              <Pending>{t("ai.checkingEgress")}</Pending>
             ) : (
               <IpText ip={ip} />
             )}
           </div>
           {exit.isError ? (
-            <p className="small muted">
-              {t("暂未获取出口，可能受连接或跨域限制。")}
+            <p className="text-[0.78rem] text-muted-foreground">
+              {t("ai.egressAddressObtainedPossiblyDueConnectionCrossOrigin")}
             </p>
           ) : geo.isFetching ? (
-            <p className="small muted">
-              <Pending>{t("正在查询归属信息…")}</Pending>
+            <p className="text-[0.78rem] text-muted-foreground">
+              <Pending>{t("common.lookingUpLocationDetails")}</Pending>
             </p>
           ) : geo.isError ? (
-            <p className="small muted">{t("归属信息暂不可用。")}</p>
+            <p className="text-[0.78rem] text-muted-foreground">
+              {t("ai.locationDetailsAreUnavailable")}
+            </p>
           ) : (
-            <p className="small muted">
+            <p className="text-[0.78rem] text-muted-foreground">
               <CountryFlag
                 code={geo.data?.country_code ?? exit.data?.country_code}
               />{" "}
               {[geo.data?.country ?? exit.data?.country_code, geo.data?.city]
                 .filter(Boolean)
-                .join(" · ") || t("归属地未知")}
+                .join(" · ") || t("ai.unknownLocation")}
             </p>
           )}
           <Facts
+            className="mt-3"
+            rowClassName="min-h-[30px] border-0 py-1 max-sm:items-baseline"
+            valueClassName="max-w-[70%] font-medium"
             rows={[
-              [t("运营商"), geo.data?.isp],
+              [t("ai.isp"), geo.data?.isp],
               ["ASN", geo.data?.asn],
             ]}
           />
-          <div className="ai-exit-comparison">
-            <span className="small muted">{t("其他出口对照")}</span>
+          <div className="mt-4 border-t border-border pt-3">
+            <span className="text-[0.78rem] text-muted-foreground">
+              {t("ai.otherEgressAddresses")}
+            </span>
             {[
-              { query: domestic, title: t("国内 IPv4") },
+              { query: domestic, title: t("ai.chinaIpv4") },
               { query: cf, title: "Cloudflare" },
             ].map(({ query, title }) => (
-              <div className="ai-exit-row" key={title}>
-                <span className="muted">{title}</span>
-                <span>
+              <div
+                className="flex items-baseline justify-between gap-4 pt-2 text-[0.82rem]"
+                key={title}
+              >
+                <span className="shrink-0 text-muted-foreground">{title}</span>
+                <span className="min-w-0 text-right">
                   {query.isPending ? (
-                    <Pending>{t("检测中…")}</Pending>
+                    <Pending>{t("common.checking")}</Pending>
                   ) : query.isError ? (
-                    <span className="muted">{t("暂不可用")}</span>
+                    <span className="text-muted-foreground">
+                      {t("common.unavailable")}
+                    </span>
                   ) : (
                     <IpText ip={query.data?.ip} />
                   )}
@@ -139,8 +150,10 @@ export default function AiDiagnostics({ kind }: { kind: "claude" | "gpt" }) {
               </div>
             ))}
             {(domestic.isError || cf.isError) && (
-              <p className="small muted">
-                {t("对照出口可能受连接或跨域限制。")}
+              <p className="text-[0.78rem] text-muted-foreground">
+                {t(
+                  "ai.referenceEgressMayLimitedConnectivityCrossOriginRestrictions",
+                )}
               </p>
             )}
           </div>
@@ -152,29 +165,29 @@ export default function AiDiagnostics({ kind }: { kind: "claude" | "gpt" }) {
               : ["chatgpt.com", "api.openai.com"]
           }
         >
-          <p className="small muted mt-3">
-            {t("浏览器 HTTP 探测，不代表账号可用或模型权限。")}
+          <p className="mt-3 text-[0.78rem] text-muted-foreground">
+            {t("ai.browserHttpProbesDoIndicateAccountAccessModel")}
           </p>
           <AiPlatformLinks
             platform={aiPlatforms.find((platform) => platform.id === kind)!}
           />
         </AiNetworkCheck>
       </div>
-      <Accordion type="multiple" className="ai-details">
+      <Accordion type="multiple" className="rounded-xl bg-card px-4">
         <AccordionItem value="history">
-          <AccordionTrigger>
+          <AccordionTrigger className="items-center py-3.5">
             <span>
-              {t("出口历史")}{" "}
-              <span className="ai-detail-summary">
+              {t("ai.egressHistory")}{" "}
+              <span className="ml-2.5 text-[0.75rem] font-normal text-muted-foreground">
                 {history.length}
-                {t("条 · 当前浏览器")}
+                {t("ai.entriesThisBrowser")}
               </span>
             </span>
           </AccordionTrigger>
           <AccordionContent>
-            <div className="row-between">
-              <p className="small muted">
-                {t("仅保存在当前浏览器，最多 20 条")}
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[0.78rem] text-muted-foreground">
+                {t("ai.storedBrowserUp20Entries")}
               </p>
               <Button
                 variant="ghost"
@@ -182,20 +195,27 @@ export default function AiDiagnostics({ kind }: { kind: "claude" | "gpt" }) {
                 disabled={!history.length}
                 onClick={() => setHistory([])}
               >
-                {t("清除记录")}
+                {t("ai.clearHistory")}
               </Button>
             </div>
             {history.length ? (
-              <div className="history-grid">
+              <div className="mt-3 grid grid-cols-[1fr_1fr] gap-x-6 gap-y-2 text-[0.85rem] max-xs:grid-cols-1">
                 {history.map((item) => (
-                  <div key={item.time}>
+                  <div
+                    key={item.time}
+                    className="flex flex-wrap justify-between gap-3"
+                  >
                     <IpText ip={item.ip} />
-                    <time>{new Date(item.time).toLocaleString(locale)}</time>
+                    <time className="text-[0.75rem] text-subtle">
+                      {new Date(item.time).toLocaleString(locale)}
+                    </time>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="small muted">{t("暂无历史记录")}</p>
+              <p className="text-[0.78rem] text-muted-foreground">
+                {t("ai.noHistory")}
+              </p>
             )}
           </AccordionContent>
         </AccordionItem>

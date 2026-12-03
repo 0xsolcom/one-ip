@@ -1,6 +1,15 @@
 import { t } from "@/i18n";
+import { localizeApiMessage } from "@/i18n/api-message";
+import { normalizeIp } from "@/lib/ip-address";
 
-export type ResponseMode = "json" | "text" | "opaque" | "headers";
+export type ResponseMode =
+  | "json"
+  | "text"
+  | "opaque"
+  | "headers"
+  | "response"
+  // Unchecked Response, including opaque and non-2xx, for probes that classify status themselves.
+  | "raw";
 export class HttpRequestError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -28,19 +37,26 @@ export async function request<T>(
   try {
     return await Promise.race([
       (async () => {
-        const response = await fetch(url, { ...init, signal });
+        const response = await fetch(url, {
+          ...init,
+          signal,
+          referrerPolicy: "no-referrer",
+        });
         if (mode === "opaque") return undefined as T;
+        if (mode === "raw") return response as T;
         if (!response.ok) {
-          let message = t("请求失败 ({0})", [response.status]);
+          let message = t("api.requestFailed", [response.status]);
           try {
             const body = await response.json();
-            if (typeof body.error === "string") message = t(body.error);
+            if (typeof body.error === "string")
+              message = localizeApiMessage(body.error);
           } catch {
             /* Non-JSON upstream. */
           }
           throw new HttpRequestError(response.status, message);
         }
         if (mode === "headers") return response.headers as T;
+        if (mode === "response") return response as T;
         return (
           mode === "text" ? response.text() : response.json()
         ) as Promise<T>;
@@ -54,7 +70,7 @@ export async function request<T>(
 
 export function endpoint<T>(path: string, init?: RequestInit) {
   return request<T>(
-    `${import.meta.env.VITE_API_BASE_URL ?? "/api"}${path}`,
+    `${import.meta.env?.VITE_API_BASE_URL ?? "/api"}${path}`,
     init,
   );
 }
@@ -69,10 +85,10 @@ export function parseTrace(text: string) {
         return [line.slice(0, i), line.slice(i + 1)];
       }),
   );
-  if (!fields.ip || !/^[\da-fA-F:.]+$/.test(fields.ip))
-    throw new Error(t("目标站点未返回可读取的出口 IP"));
+  const ip = normalizeIp(fields.ip);
+  if (!ip) throw new Error(t("common.targetSiteDidReturnReadableEgressIp"));
   return {
-    ip: fields.ip,
+    ip,
     country_code: fields.loc,
     colo: fields.colo,
     source: "Cloudflare Trace",
@@ -116,24 +132,6 @@ export async function probe(url: string, signal?: AbortSignal) {
 }
 
 /** Bound browser concurrency without retaining request state between runs. */
-export async function pool<T, R>(
-  items: T[],
-  run: (item: T, index: number) => Promise<R>,
-  limit = 6,
-): Promise<R[]> {
-  let cursor = 0;
-  const results: R[] = new Array(items.length);
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (cursor < items.length) {
-        const index = cursor++;
-        results[index] = await run(items[index], index);
-      }
-    }),
-  );
-  return results;
-}
-
 export function maskedIp(ip: string, hidden: boolean) {
   if (!hidden) return ip;
   return ip.includes(":")

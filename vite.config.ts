@@ -1,39 +1,19 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { rm } from "node:fs/promises";
-import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig, type Plugin } from "vite";
-
-function excludeBackendSource(): Plugin {
-  let output = "";
-  return {
-    name: "exclude-backend-source",
-    configResolved(config) {
-      output = resolve(config.root, config.build.outDir, "worker");
-    },
-    async closeBundle() {
-      await rm(output, { recursive: true, force: true });
-    },
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (/^\/worker(?:\/|\?|$)/.test(req.url ?? "")) {
-          res.statusCode = 404;
-          res.end("Not found");
-          return;
-        }
-        next();
-      });
-    },
-  };
-}
+import { defineConfig, loadEnv } from "vite";
 
 const headers = {
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
 };
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // Local dev only: where site logos are fetched when this machine cannot reach
+  // the icon providers itself, e.g. ICON_PROXY_ORIGIN=https://ip.example.com in
+  // .env.local sends /api/icons to that deployment's Cloudflare-cached proxy.
+  const iconProxyOrigin = loadEnv(mode, process.cwd(), "").ICON_PROXY_ORIGIN;
+
   // Evaluated by Vite at build time, not when a visitor opens the page.
   const buildTime = new Date().toISOString();
 
@@ -41,7 +21,6 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      excludeBackendSource(),
       {
         name: "app-build-version",
         generateBundle() {
@@ -70,6 +49,9 @@ export default defineConfig(() => {
       open: false,
       headers,
       proxy: {
+        ...(iconProxyOrigin && {
+          "/api/icons": { target: iconProxyOrigin, changeOrigin: true },
+        }),
         "/api": {
           target: "http://127.0.0.1:8787",
           changeOrigin: false,

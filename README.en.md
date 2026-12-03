@@ -1,18 +1,10 @@
-# One IP
+# <img src="public/icon.svg" alt="One IP Logo" width="32" height="32" /> One IP
 
 <p align="left">
   <img src="https://img.shields.io/badge/React-19-282C34?logo=react&amp;logoColor=61DAFB" alt="React 19" />
   <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&amp;logoColor=white" alt="Vite 8" />
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 6" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&amp;logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&amp;logoColor=white" alt="shadcn/ui" />
-  <img src="https://img.shields.io/badge/Lucide-F56565?logo=lucide&amp;logoColor=white" alt="Lucide" />
-  <img src="https://img.shields.io/badge/Jotai-000000" alt="Jotai" />
-  <img src="https://img.shields.io/badge/TanStack_Query-FF4154?logo=reactquery&amp;logoColor=white" alt="TanStack Query" />
   <img src="https://img.shields.io/badge/Cloudflare_Workers-F38020?logo=cloudflareworkers&amp;logoColor=white" alt="Cloudflare Workers" />
-  <img src="https://img.shields.io/badge/Leaflet-199900?logo=leaflet&amp;logoColor=white" alt="Leaflet" />
-  <img src="https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&amp;logoColor=white" alt="pnpm 10" />
-  <img src="https://img.shields.io/badge/Prettier-F7B93E?logo=prettier&amp;logoColor=black" alt="Prettier" />
 </p>
 
 A toolbox for IP lookups, network diagnostics, browser checks and AI service status.
@@ -21,65 +13,17 @@ A toolbox for IP lookups, network diagnostics, browser checks and AI service sta
 
 [Live demo](https://ip.huzhihui.com/) · [GitHub](https://github.com/zhihui-hu/one-ip)
 
-Click the button below for one-click deployment to Cloudflare.
+<!-- sponsors:start -->
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fzhihui-hu%2Fone-ip)
+<!-- RapidProxy: README only; 2026-12-01 00:00:00 through 2026-12-31 23:59:59 (UTC+8). -->
+<!-- Keep banners at 32% width for up to three sponsors per row. -->
+<p align="left">
+  <a href="https://proxy-seller.com/?partner=C23994CEA11142E6"><img src="docs/sponsors/proxy-seller-en.png" alt="Proxy-Seller: Residential · ISP · IPv4/IPv6 · Mobile proxies, 15% off with code ONEIP" width="32%" /></a>
+  <a href="https://www.rapidproxy.io/?ref=oneip"><img src="docs/sponsors/rapidproxy.png" alt="RapidProxy: 90M+ residential IPs across 195+ countries and regions, non-expiring traffic from $0.55/GB, HTTP(S) and SOCKS5" width="32%" /></a>
+</p>
 
-## Terminal and API
-
-After deploying this version, use `GET /api/ip/health` without an API key:
-
-```bash
-# Current request's public egress IP, readable terminal output
-curl -fsS 'https://ip.huzhihui.com/api/ip/health?format=text'
-# JSON (default)
-curl -fsS 'https://ip.huzhihui.com/api/ip/health'
-# Explicit public IPv4 or IPv6
-curl -fsS 'https://ip.huzhihui.com/api/ip/health?ip=1.1.1.1'
-curl -fsS 'https://ip.huzhihui.com/api/ip/health?ip=2606:4700:4700::1111&format=text'
-```
-
-Replace the domain for your deployment. Local development uses `http://127.0.0.1:8787` and requires `ip`. Without `ip`, the API uses the caller address identified by Cloudflare; a proxy changes that egress address.
-
-Returns `ip`, `checked_at`, `score`, `status`, location, ISP, ASN and `flags` (residential, datacenter, mobile, VPN, proxy, Tor, crawler, abuser). The trust score ranges from 0 to 100, higher is better. Matching the UI, 75–100 is `good`, 45–74 is `moderate`, below 45 is `poor`. Missing or invalid scores yield `score: null` and `status: "unknown"`; missing flags are `null`, not `false`.
-
-`format` accepts `json` (default) or `text`. Errors always use JSON `{ "error": "…" }`: 400 for invalid input, 429 for rate limits, 503 when the caller IP is unavailable, and 502 for provider failures or mismatched IPs. Existing API rate limits apply; responses are not cached. This reports third-party IP reputation, not terminal speed tests, browser diagnostics or AI account availability.
-
-## Deploy to Cloudflare
-
-1. [Fork this project](https://github.com/zhihui-hu/one-ip/fork) into your GitHub account.
-2. Open the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Workers & Pages**, create a Worker and choose to import a Git repository.
-3. Connect GitHub, select your `one-ip` fork and set the production branch to `main`.
-4. Set the build command to `pnpm build` and the deploy command to `pnpm deploy`. Use Node.js 24 and pnpm 10.32.1. Keep the default root directory.
-5. Deploy and open the assigned `workers.dev` address. Use the Worker settings to connect a custom domain.
-
-The project uses **Cloudflare Workers with Static Assets**. The `/api/*` routes need a Worker. Core features require no application environment variables or API keys. See “Verification” for Turnstile and reCAPTCHA setup.
-
-For map access from mainland China, configure `TIANDITU_TOKEN` under Worker → Settings → Variables and Secrets (or run `pnpm exec wrangler secret put TIANDITU_TOKEN`). Maps prefer Tianditu and fall back to OpenStreetMap when unavailable; without the token, OpenStreetMap remains the default.
-
-Workers Builds builds and deploys when `main` receives a commit. The button above points to the original repository. To preserve the fork relationship and update workflow, follow the steps to import your fork.
-
-## Features
-
-| Module                   | Features                                                                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview                 | Domestic and external IPv4 probes, location, ISP, reputation and network classifications                                                                      |
-| IP details               | IPv4 / IPv6 lookups, ASN, CIDR, registration, network attributes, risk flags, maps, location comparison and related addresses, subject to source availability |
-| Routing and connectivity | Compare website egress addresses, group sites by IP, measure HTTP response times over multiple samples and sort by median latency                             |
-| Global Ping              | Globalping probes, region and city selection, latency, packet loss and incremental results                                                                    |
-| DNS / CDN                | DNS resolver egress, CDN serving nodes and available cache metadata                                                                                           |
-| WHOIS                    | RDAP records for domains, IPs and ASNs, including raw responses                                                                                               |
-| Browser checks           | Environment details, FingerprintJS fingerprints, consistency checks, CreepJS modules, automation signals, permissions and WebRTC                              |
-| AI access                | ChatGPT, Claude, Grok, Perplexity, Gemini, DeepSeek, Qwen and Kimi resource probes, with egress comparisons where supported                                   |
-| Service status           | Official status feeds, incidents, maintenance, components and event details                                                                                   |
-| Usability                | Chinese / English, light / dark themes, mobile layouts and drawers, local lookup history, QR sharing and link copying                                         |
-| Optional verification    | Cloudflare Turnstile and Google reCAPTCHA v3; menu entries require complete configuration and a matching hostname                                             |
-
-Some lookups rely on third-party services and may fail because of rate limits or CORS restrictions. HTTP timing isn't the same as ICMP Ping. IP classifications and reputation scores are references, not official decisions from AI platforms.
-
-## Screenshots
-
-IP addresses, detailed locations and ISP / ASN information have been redacted. Values are not live results.
+[Advertise here](mailto:ip@huzhihui.com) · [<img src="public/contact/wechat.svg" alt="" width="14" height="14" /> WeChat](public/contact/wechat.jpg)
+<!-- sponsors:end -->
 
 ![Desktop overview, redacted](docs/screenshots/desktop-home-redacted.png)
 
@@ -91,86 +35,63 @@ IP addresses, detailed locations and ISP / ASN information have been redacted. V
   </tr>
 </table>
 
-## Update your fork
+## Features
 
-Click **Sync fork → Update branch** on your GitHub repository page. Review differences if you have code changes, and resolve merge conflicts.
+- **Current IP (home)**: IPv4 / IPv6 location, ISP, ASN, reputation score and maps; IP checks open in a new tab
+- **Leak test**: DNS leaks and WebRTC leaks
+- **Network unlock**: reachability and routed egress for AI, streaming and regional sites, plus ChatGPT and Claude diagnostics
+- **Speed test**: download, upload and latency over Cloudflare's edge network
+- **More tools**: WHOIS, global Ping, browser fingerprint and consistency checks, service status
+- Chinese / English, light / dark themes, mobile layouts; native browser [WebMCP](https://developer.chrome.com/docs/ai/webmcp/) tools
 
-For scheduled updates, enable `Sync upstream`:
+Results rely on third-party services and may be affected by rate limits or CORS. IP classifications and scores are for reference only.
 
-1. Enable workflows in your fork's Actions tab.
-2. Under Settings → Secrets and variables → Actions → **Variables**, add `AUTO_SYNC_UPSTREAM=true`.
-3. The workflow checks for updates at 04:23 UTC each day. You can run it from the Actions page.
+## Deploy
 
-The workflow supports forks created from `zhihui-hu/one-ip` and requires no personal access token. It uses GitHub's `merge-upstream` API, stops on conflicts and preserves your commits. Use GitHub's Sync fork if you want to review updates.
+One-click deploy to Cloudflare:
 
-- **Workers Builds:** connect your fork's production branch and check deployment records for synchronized commits in Cloudflare's build history.
-- **GitHub Actions deployment:** the sync workflow triggers deployment when it merges updates. Pushes made with `GITHUB_TOKEN` do not trigger ordinary `push` workflows.
-- If branch protection blocks a merge, use a PR.
-- Enable scheduled workflows in your fork. GitHub may disable schedules after 60 days of inactivity in a public repository; use the Actions page to enable them.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fzhihui-hu%2Fone-ip)
 
-References: [Syncing a fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork), [GITHUB_TOKEN triggering behavior](https://docs.github.com/en/actions/concepts/security/github_token), [Workflow disabling rules](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
+Or fork the repo and import it under Cloudflare **Workers & Pages** with build command `pnpm build` and deploy command `pnpm deploy`. Core features need no API keys.
 
-## GitHub Actions deployment (optional)
+Self-host with Docker:
 
-Choose Workers Builds or GitHub Actions to avoid duplicate deployments. Actions runs builds and tests by default. To enable deployment, add these settings to your repository's Actions configuration:
+```bash
+cp .env.docker.example .env.docker   # optional settings
+docker compose up -d --build         # open http://your-server:8080
+```
 
-| Kind     | Name                    | Purpose                                              |
-| -------- | ----------------------- | ---------------------------------------------------- |
-| Variable | `ENABLE_CF_DEPLOY=true` | Enable deployment                                    |
-| Secret   | `CLOUDFLARE_API_TOKEN`  | Worker deployment credentials for the target account |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID` | Target Cloudflare account ID                         |
+See [Deployment and configuration](docs/deploy.en.md) for Cloudflare Pages, reverse proxies, Tianditu maps, human verification, GitHub Actions and fork syncing.
 
-Push to `main` or run `Build and deploy one-ip`. Deployment starts after builds and tests pass. External PRs run tests without deployment credentials. These credentials are used by CI.
-
-## Local development and deployment
+## Local development
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm worker:dev
+pnpm worker:dev   # http://127.0.0.1:8787
+pnpm build && pnpm test && pnpm lint
 ```
 
-Open `http://127.0.0.1:8787`. The command starts Vite and the local Worker with hot reload. The launcher sets `LOCAL_DEV=true` for the local process, with no changes to your Wrangler configuration.
+## Data sources
 
-```bash
-pnpm build
-pnpm test
-pnpm lint
+IP location, network and risk data all come from [ipbot](https://ipbot.net), requested and cached server-side by the Worker. Network routing, WHOIS, global ping and service status also come through ipbot. Exit IPs are detected by the browser directly against ipbot, and the domestic exit from response headers of public NetEase and ByteDance CDN resources; connectivity and egress-route checks only contact the sites being tested. Browser checks use FingerprintJS and CreepJS (see [vendor/browser-diagnostics](vendor/browser-diagnostics/README.md)); the Claude environment dictionary is based on [FuckClaude](https://github.com/LinXiaoTao/FuckClaude) (see `vendor/claude-environment/`). Results are for troubleshooting only and are not official decisions by any platform.
 
-# Log in to Cloudflare and deploy
-pnpm exec wrangler login
-pnpm deploy
-```
+Issues are welcome. Redact IPs, locations and fingerprint identifiers before sharing screenshots.
 
-`pnpm deploy` uses the build output in `dist`; run `pnpm build` before deployment. `make deploy` updates the version, builds and deploys without a secrets file.
+## Business Cooperation
 
-## Verification (optional)
+A closed-source commercial edition is available: commercial licenses, private deployment, custom development and API access, and technical support. Contact [ip@huzhihui.com](mailto:ip@huzhihui.com) or WeChat with your use case and expected scale.
 
-Choose Turnstile or reCAPTCHA and provide a Site Key, Secret and allowed hostname. The verification entry appears when the configuration is complete and the hostname matches. Missing configuration keeps the entry hidden.
+<details>
+  <summary>Contact on WeChat (show QR code)</summary>
 
-| Provider     | Settings                                                        |
-| ------------ | --------------------------------------------------------------- |
-| Turnstile    | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES` |
-| reCAPTCHA v3 | `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET`, `RECAPTCHA_HOSTNAMES` |
+  <img src="public/contact/wechat.jpg" alt="WeChat contact QR code" width="240" />
+</details>
 
-For local development, copy the [configuration example](docs/config/challenges.env.example) to `.dev.vars` in the project root, fill in your keys and restart. Edit the existing file if present. Use comma-separated hostnames such as `example.com`, and allow those hostnames in the provider's console.
+## Star History
 
-For production, enter the settings under Worker → Settings → Variables and Secrets, or run `pnpm exec wrangler secret put NAME`. To use a configuration file, copy `.secrets.example` to `.secrets.production.env`, fill it in and run:
-
-```bash
-node scripts/sync-worker-secrets.mjs production --check
-node scripts/sync-worker-secrets.mjs production
-```
-
-The script uploads non-empty values, preserves existing secrets and skips missing optional files. Sensitive files are in the Git ignore list. Store secrets in Worker settings, not `VITE_*` variables. Check the `configured` fields at `/api/browser/challenges` to inspect the setup.
-
-reCAPTCHA uses v3 score-based keys. The backend validates hostname, the `browser_check` action and score, with a passing threshold of 0.5. The v2 checkbox and Enterprise assessment API are unsupported. Production rejects localhost.
-
-## Structure and data sources
-
-- `src/app.css`: interface styles; `src/components/ui`: shadcn/ui components.
-- `src/views`: network, browser, AI and status pages; `public/worker`: Worker APIs.
-- Net.Coffee: IP details. Available fields depend on the API response.
-- Globalping: global measurements; IANA / RDAP: registration records; official platform status feeds: service status.
-- FingerprintJS and CreepJS: browser checks. See [vendor/browser-diagnostics](vendor/browser-diagnostics/README.md) for module details.
-
-Issues and suggestions are welcome. Redact private information such as IPs, locations and fingerprint identifiers before sharing screenshots.
+<a href="https://www.star-history.com/?repos=zhihui-hu%2Fone-ip&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=zhihui-hu/one-ip&amp;type=Date&amp;theme=dark" />
+    <img src="https://api.star-history.com/svg?repos=zhihui-hu/one-ip&amp;type=Date" alt="One IP GitHub star history" width="640" />
+  </picture>
+</a>

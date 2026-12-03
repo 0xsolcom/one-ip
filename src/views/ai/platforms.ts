@@ -27,7 +27,6 @@ export const aiPlatforms = [
     statusId: "33",
     name: "Grok",
     domain: "grok.com",
-    statusPage: "https://status.x.ai",
   },
   {
     id: "perplexity",
@@ -45,8 +44,6 @@ export const aiPlatforms = [
     statusId: "31",
     name: "Gemini",
     domain: "gemini.google.com",
-    statusPage: "https://aistudio.google.com/status",
-    statusLabel: t("AI Studio / Gemini API 状态"),
   },
   {
     id: "deepseek",
@@ -55,7 +52,6 @@ export const aiPlatforms = [
     statusId: "32",
     name: "DeepSeek",
     domain: "chat.deepseek.com",
-    statusPage: "https://status.deepseek.com",
   },
   {
     id: "qwen",
@@ -63,7 +59,7 @@ export const aiPlatforms = [
     docsUrl:
       "https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope",
     statusId: "34",
-    name: t("通义千问"),
+    name: t("sites.qwen"),
     domain: "chat.qwen.ai",
   },
   {

@@ -14,11 +14,15 @@ import {
 import { useSortAnimation } from "@/hooks/use-sort-animation";
 import { t } from "@/i18n";
 import { trace } from "@/lib/network";
+import { cn } from "@/lib/utils";
 import { withDetectionAnimation } from "@/views/browser/with-feedback";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { aiPlatforms } from "./platforms";
 import { probeAiDomain } from "./probe";
+
+/** Below 640px each row collapses into a stacked card. */
+const mobileCellClass = "max-sm:min-w-0 max-sm:p-0";
 
 export function AiNetworkCheck({
   domains,
@@ -65,10 +69,13 @@ export function AiNetworkCheck({
     orderedDomains.map(({ domain }) => domain).join("|"),
   );
   return (
-    <Card className="ai-network-check">
+    <Card
+      // `.sweep-shine` (index.css) is unlayered, so the faster cycle needs `!`.
+      className="max-sm:min-w-0 [&_.sweep-shine]:[animation-duration:1s]!"
+    >
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>{t("网络连通性")}</CardTitle>
+          <CardTitle>{t("common.networkConnectivity")}</CardTitle>
           <button
             type="button"
             className="shrink-0 text-xs font-normal text-primary enabled:hover:underline underline-offset-4"
@@ -85,53 +92,82 @@ export function AiNetworkCheck({
                   ]),
                 );
                 if (next.data?.every((result) => result.median != null))
-                  toast.success(t("网络检测完成"));
-                else toast.warning(t("检测完成，部分站点未获取到响应"));
+                  toast.success(t("ai.networkCheckComplete"));
+                else toast.warning(t("ai.checkCompleteSomeSitesDidNotRespond"));
               } catch {
-                toast.error(t("网络检测失败，请重试"));
+                toast.error(t("ai.networkCheckFailedPleaseRetry"));
               } finally {
                 setRefreshing(false);
               }
             }}
           >
-            {busy ? <Pending>{t("检测中…")}</Pending> : t("重新检测")}
+            {busy ? (
+              <Pending>{t("common.checking")}</Pending>
+            ) : (
+              t("common.runAgain")
+            )}
           </button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="max-sm:min-w-0">
         <div ref={sortRef}>
-          <Table className="ai-connectivity-table">
-            <TableHeader>
+          <Table className="max-sm:block max-sm:w-full">
+            <TableHeader className="max-sm:hidden">
               <TableRow>
-                <TableHead>{t("域名")}</TableHead>
-                <TableHead>{t("出口")} IP</TableHead>
-                <TableHead className="text-right">{t("延迟")}</TableHead>
+                <TableHead>{t("ai.domain")}</TableHead>
+                <TableHead>{t("ai.egress")} IP</TableHead>
+                <TableHead className="text-right">
+                  {t("common.latency")}
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-sm:grid max-sm:w-full max-sm:gap-2">
               {orderedDomains.map(({ domain, result, exit }) => (
-                <TableRow key={domain} data-sort-id={domain}>
-                  <TableCell className="ai-connectivity-site">
+                <TableRow
+                  key={domain}
+                  data-sort-id={domain}
+                  className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 max-sm:rounded-[10px] max-sm:border-0 max-sm:bg-muted max-sm:p-3 max-sm:hover:bg-muted"
+                >
+                  <TableCell
+                    className={cn(
+                      mobileCellClass,
+                      "max-sm:col-[1] max-sm:row-[1] max-sm:whitespace-normal max-sm:wrap-anywhere",
+                    )}
+                  >
                     <span className="flex min-w-0 items-center gap-2">
                       <SiteLogo website={`https://${domain}`} />
                       <span>{domain}</span>
                     </span>
                   </TableCell>
-                  <TableCell className="ai-connectivity-exit text-muted-foreground">
-                    <span className="sm:hidden">{t("出口 IP：")} </span>
+                  <TableCell
+                    className={cn(
+                      mobileCellClass,
+                      "text-muted-foreground max-sm:col-[1/-1] max-sm:row-[2] max-sm:text-[12px] max-sm:whitespace-normal max-sm:wrap-anywhere",
+                    )}
+                  >
+                    <span className="sm:hidden">{t("common.egressIp")} </span>
                     {exit.isFetching ? (
-                      <Pending>{t("检测中…")}</Pending>
+                      <Pending>{t("common.checking")}</Pending>
                     ) : exit.data?.ip ? (
                       <IpText ip={exit.data.ip} />
                     ) : (
-                      <span title={t("未获取到出口，可能受跨域或连接限制。")}>
-                        {t("暂不可用")}
+                      <span
+                        title={t(
+                          "ai.egressObtainedPossiblyDueCrossOriginConnectionRestrictions",
+                        )}
+                      >
+                        {t("common.unavailable")}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="ai-connectivity-latency text-right">
+                  <TableCell
+                    className={cn(
+                      mobileCellClass,
+                      "text-right max-sm:col-[2] max-sm:row-[1] max-sm:self-center",
+                    )}
+                  >
                     {query.isFetching ? (
-                      <Pending>{t("检测中…")}</Pending>
+                      <Pending>{t("common.checking")}</Pending>
                     ) : result?.median != null ? (
                       <span title={result.description}>
                         <LatencyBadge result={result} running={false} />
@@ -142,8 +178,8 @@ export function AiNetworkCheck({
                         title={result?.description}
                       >
                         {result?.status === "restricted"
-                          ? t("检测受限")
-                          : t("未确认")}
+                          ? t("common.checkRestricted")
+                          : t("ai.unconfirmed")}
                       </span>
                     )}
                   </TableCell>
@@ -152,14 +188,12 @@ export function AiNetworkCheck({
             </TableBody>
           </Table>
         </div>
-        <p className="small muted mt-2">
-          {t(
-            "检测的是站点资源响应，不等于登录或对话可用；跨站限制和超时不会判为“未连通”。",
-          )}
+        <p className="mt-2 text-[0.78rem] text-muted-foreground">
+          {t("ai.testsSiteResourceResponsesLoginChatAvailabilityCross")}
         </p>
         {query.error && (
-          <p className="small text-destructive">
-            {t("网络检测失败，请重试。")}
+          <p className="text-[0.78rem] text-destructive">
+            {t("ai.networkCheckFailedPleaseRetryLabel")}
           </p>
         )}
         {children}

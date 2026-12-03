@@ -9,112 +9,43 @@ import {
 } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { t } from "@/i18n";
+import { cn } from "@/lib/utils";
 import { Info } from "lucide-react";
 
 const definitions = new Map([
-  [
-    "ASN",
-    t("自治系统编号，用于标识对外宣告 IP 路由的网络组织，不等同于最终使用者。"),
-  ],
-  [
-    "CIDR",
-    t(
-      "无类别域间路由记法，表示 IP 地址块。斜杠后的数字越小，范围越大；IPv4 /24 包含 256 个地址，/16 包含 65,536 个地址。",
-    ),
-  ],
-  [
-    "PTR",
-    t(
-      "反向 DNS 记录，将 IP 地址映射为域名。名称由网络运营方配置，不能单独证明住宅或机房属性。",
-    ),
-  ],
-  [
-    "RPKI",
-    t(
-      "验证 IP 前缀与宣告 ASN 是否获得路由授权。有效表示匹配 ROA；未声明表示没有相关授权记录，不等于无效或存在威胁。",
-    ),
-  ],
+  ["ASN", t("ip.asnIdentifiesNetworkAnnouncingIpRoutesEndUsers")],
+  ["CIDR", t("ip.cidrDescribesAddressBlockSmallerPrefixLengthMeans")],
+  ["PTR", t("ip.reverseDnsMapsIpHostnameOperatorsConfigureThese")],
+  ["RPKI", t("ip.rpkiValidatesPrefixAnnouncingAsnAgainstRouteAuthorizations")],
   [
     "Bogon",
-    t(
-      "私有、保留或未分配等不应出现在公共互联网路由中的地址。未命中不代表该地址一定可访问。",
-    ),
+    t("ip.privateReservedUnallocatedAddressesShouldAppearPublicRouting"),
+  ],
+  ["VPN", t("ip.whetherIpIdentifiedVpnExitVpnFlagDoes")],
+  ["Tor", t("ip.whetherIpIdentifiedTorExitDescribesExitNetwork")],
+  [
+    t("ip.ipOrigin"),
+    t("ip.comparesRegisteredGeolocatedCountriesMatchingCountriesLabeledNative"),
   ],
   [
-    "VPN",
-    t(
-      "该地址是否被识别为 VPN 出口。VPN 标记不等于恶意行为，未检测到也不保证没有使用 VPN。",
-    ),
+    t("ip.asnSelfReportedType"),
+    t("ip.networkOrganizationSReportedBusinessTypeSuchMixed"),
   ],
   [
-    "Tor",
-    t(
-      "该地址是否被识别为 Tor 出口节点。此标记反映网络出口属性，不代表用户身份。",
-    ),
+    t("ip.asnIpv4Addresses"),
+    t("ip.ipv4AddressCountAssociatedAsnSizeBlockNumber"),
   ],
   [
-    t("IP 原生性"),
-    t(
-      "根据注册国家与定位国家是否一致判断。一致时显示原生 IP；国家不同也可能来自跨境运营或数据库差异。",
-    ),
+    t("common.proxy"),
+    t("ip.whetherAddressIdentifiedProxyExitDatabaseCoverageUpdate"),
   ],
   [
-    t("ASN 自报类型"),
-    t(
-      "网络组织申报的业务类型，例如 mixed 为混合网络、hosting 为托管网络；不能直接代表某一个 IP 的实际用途。",
-    ),
-  ],
-  [
-    t("ASN IPv4 总量"),
-    t(
-      "该 ASN 关联的 IPv4 地址数量，不是当前地址段的大小，也不代表在线设备数量。",
-    ),
-  ],
-  [
-    t("预估带宽"),
-    t("网络组织层面的带宽估计或申报档位，不是当前 IP 的实测下载速度。"),
-  ],
-  [
-    t("ASN 注册日期"),
-    t("ASN 的注册或分配日期，不是当前 IP 地址块、宽带账户或设备的启用日期。"),
-  ],
-  [
-    t("代理"),
-    t("该 IP 是否被识别为代理出口。检测结果可能受数据库覆盖和更新时间影响。"),
-  ],
-  [
-    t("HTTP 蜜罐黑名单"),
-    t(
-      "蜜罐记录扫描、攻击或自动化访问等活动形成的威胁信号。没有返回数据时显示未知，不能理解为未命中。",
-    ),
-  ],
-  [
-    t("滥用评分"),
-    t(
-      "反映数据源记录的滥用信号强弱；分值及等级使用该字段自身的尺度，不等于顶部的 0–100 信誉分。",
-    ),
-  ],
-  [
-    t("评估置信度"),
-    t(
-      "数据源对其访问评估的置信程度，不是服务可用率，也不是成功访问 AI 平台的概率。",
-    ),
-  ],
-  [
-    t("关联网络地址"),
-    t(
-      "数据源关联到的其他网络地址，不代表与当前 IP 属于同一台服务器或同一位用户。",
-    ),
-  ],
-  [
-    t("IP 信誉分"),
-    t(
-      "0–100 的综合信誉指标，越高表示数据源评估的风险越低。该分数不能保证网站可用，也不能代表任何 AI 平台的官方判定。",
-    ),
+    t("common.ipReputation"),
+    t("ip.composite0100ReputationIndicatorHigherMeansLower"),
   ],
 ]);
 
-export function FieldHelp({ label }: { label: string }) {
+function FieldHelp({ label }: { label: string }) {
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const description = definitions.get(label);
@@ -122,15 +53,15 @@ export function FieldHelp({ label }: { label: string }) {
   const trigger = (
     <button
       type="button"
-      className="ip-help-trigger"
-      aria-label={t("解释 {0}", [label])}
+      className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[4px] p-0.5 leading-none text-muted-foreground hover:bg-muted hover:text-primary hover:outline-2 hover:outline-transparent focus-visible:bg-muted focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-7 pointer-coarse:min-w-7"
+      aria-label={t("common.explain", [label])}
       onClick={mobile ? () => setOpen(true) : undefined}
     >
-      <Info aria-hidden="true" size={14} />
+      <Info aria-hidden="true" size={14} className="block shrink-0" />
     </button>
   );
   return (
-    <span className="ip-field-label">
+    <span className="inline-flex items-center gap-[5px] align-middle leading-[20px]">
       {label}
       {mobile ? (
         <>
@@ -167,20 +98,18 @@ export function IpFacts({ rows }: { rows: [string, ReactNode][] }) {
     "Tor",
     "Bogon",
     "RPKI",
-    t("IP 原生性"),
-    t("标记"),
-    t("注册国家"),
-    t("数据中心"),
-    t("移动网络"),
-    t("企业类型"),
-    t("地址类型"),
-    t("地址数量"),
-    t("代理"),
-    t("爬虫标记"),
-    t("滥用标记"),
-    t("Reddit 限制"),
-    t("滥用等级"),
-    t("评估置信度"),
+    t("ip.ipOrigin"),
+    t("ip.classification"),
+    t("ip.registeredCountry"),
+    t("common.datacenter"),
+    t("common.mobileNetwork"),
+    t("ip.companyType"),
+    t("ip.addressType"),
+    t("ip.addressCount"),
+    t("common.proxy"),
+    t("common.crawlerFlag"),
+    t("common.abuseFlag"),
+    t("ip.abuseLevel"),
   ]);
   const compact = new Set<string>();
   const fits = ([label, value]: [string, ReactNode]) =>
@@ -196,17 +125,41 @@ export function IpFacts({ rows }: { rows: [string, ReactNode][] }) {
   const important = new Set([
     "ASN",
     "CIDR",
-    t("服务商"),
-    t("标记"),
-    t("IP 原生性"),
-    t("风险标记"),
+    t("ip.isp"),
+    t("ip.classification"),
+    t("ip.ipOrigin"),
+    t("ip.threatFlags"),
   ]);
+  const isCompact = (label: string) => compact.has(label);
   return (
     <Facts
+      // Mobile: a two-column grid where short neighbouring facts share a line.
+      className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3.5"
+      rowClassName={(label) =>
+        cn(
+          "min-h-[30px] min-w-0 gap-2.5 border-0 border-current border-b border-b-[color-mix(in_srgb,var(--border)_75%,transparent)] py-1 text-[12px] leading-[20px] max-md:col-span-full max-md:leading-[1.5]",
+          isCompact(label) &&
+            "max-md:col-span-1 max-md:flex-wrap max-md:gap-x-1 max-md:gap-y-px",
+        )
+      }
+      labelClassName={(label) =>
+        cn(
+          "max-md:max-w-[42%] max-md:wrap-anywhere",
+          isCompact(label) &&
+            "max-md:max-w-full max-md:text-left max-md:text-[11px]",
+        )
+      }
+      valueClassName={(label) =>
+        cn(
+          "overflow-x-auto font-normal wrap-break-word [scrollbar-width:thin] *:max-w-full max-md:flex-1 max-md:overflow-x-visible max-md:text-[12px] max-md:leading-[1.6] max-md:wrap-anywhere max-md:whitespace-normal",
+          isCompact(label) &&
+            "max-md:max-w-full max-md:flex-[0_1_auto] max-md:text-right max-md:[&_[data-ip-chip]]:px-[5px] max-md:[&_[data-ip-chip]]:py-0.5 max-md:[&_[data-ip-chip]]:text-[12px]",
+        )
+      }
       rows={rows.map(([label, value]) => [
         label,
         important.has(label) ? (
-          <span key={label} className="ip-key-value">
+          <span key={label} className="font-semibold text-foreground">
             {value}
           </span>
         ) : (
@@ -214,7 +167,7 @@ export function IpFacts({ rows }: { rows: [string, ReactNode][] }) {
         ),
       ])}
       renderLabel={(label) => (
-        <span className={compact.has(label) ? "ip-compact-field" : undefined}>
+        <span>
           <FieldHelp label={label} />
         </span>
       )}

@@ -25,10 +25,11 @@ import {
 import { SVGRenderer } from "echarts/renderers";
 import { gsap } from "gsap";
 import { Info } from "lucide-react";
-import type { CoffeeIp } from "./coffee";
+import type { IpbotProfile } from "./ipbot";
 import type { ipProfile } from "./profile";
 import { ipProfileFields } from "./profile-fields";
 import { ScenarioPanel } from "./scenario-panel";
+import { reputationScaleClass } from "./styles";
 import type { useIpLatency } from "./use-ip-latency";
 
 registerECharts([
@@ -39,11 +40,13 @@ registerECharts([
   SVGRenderer,
 ]);
 
+const catalogTagClass = "text-[10px] text-primary";
+
 const bands = [
-  { size: 45, range: "0–44", label: t("偏低") },
-  { size: 30, range: "45–74", label: t("一般") },
-  { size: 15, range: "75–89", label: t("良好") },
-  { size: 10, range: "90–100", label: t("高信誉") },
+  { size: 45, range: "0–44", label: t("ip.profile.low") },
+  { size: 30, range: "45–74", label: t("ip.profile.fair") },
+  { size: 15, range: "75–89", label: t("ip.profile.good") },
+  { size: 10, range: "90–100", label: t("ip.profile.high") },
 ];
 
 export function IpReputationScale({
@@ -87,9 +90,9 @@ export function IpReputationScale({
           style: {
             text:
               value === 0
-                ? t("0 低信誉")
+                ? t("ip.profile.0Low")
                 : value === 100
-                  ? t("100 高信誉")
+                  ? t("ip.profile.100High")
                   : String(value),
             fill: muted,
             fontSize: 10,
@@ -157,12 +160,12 @@ export function IpReputationScale({
   return (
     <div
       ref={graph}
-      className="ip-reputation-scale"
+      className={reputationScaleClass}
       role="img"
       aria-label={
         profile.score === null
-          ? t("信誉分未知")
-          : t("信誉分 {0}/100，位于{1}区间", [
+          ? t("ip.profile.reputationScoreUnknown")
+          : t("ip.profile.reputation100InTheBand", [
               profile.score,
               bands[profile.scoreBand!].label,
             ])
@@ -177,7 +180,7 @@ export default function IpProfileGraph({
   inbound,
 }: {
   inbound: ReturnType<typeof useIpLatency>;
-  data: CoffeeIp;
+  data: IpbotProfile;
   profile: ReturnType<typeof ipProfile>;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -208,24 +211,33 @@ export default function IpProfileGraph({
   }, [data.ip]);
   return (
     <>
-      <ToolCard title={t("IP 画像")}>
-        <dl ref={fieldsRef} className="ip-profile-fields">
+      <ToolCard title={t("common.ipProfile")}>
+        <dl
+          ref={fieldsRef}
+          className="grid grid-cols-2 gap-2 max-md:gap-x-3 max-md:gap-y-0 lg:grid-cols-4"
+        >
           {fields.map((field, index) => (
-            <div key={field.label}>
-              <dt>
+            <div
+              key={field.label}
+              className="flex min-w-0 flex-col items-start gap-0.5 rounded-[10px] bg-muted/60 px-3 py-2 text-[12px] max-md:gap-0 max-md:rounded-none max-md:border-b max-md:border-border max-md:bg-transparent max-md:px-0 max-md:py-[3px] max-md:[&:nth-last-child(-n+2)]:border-b-0"
+            >
+              <dt className="flex items-center gap-1 text-muted-foreground">
                 <span>{field.label}</span>
                 <button
                   type="button"
-                  aria-label={t("解释 {0}", [field.label])}
+                  className="grid size-7 flex-none cursor-pointer place-items-center rounded-[5px] hover:bg-muted hover:text-primary focus-visible:bg-muted focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                  aria-label={t("common.explain", [field.label])}
                   onClick={() => setSelected(index)}
                 >
                   <Info size={14} aria-hidden="true" />
                 </button>
               </dt>
-              <dd className="flex flex-wrap items-center gap-1">
+              <dd className="flex min-w-0 flex-wrap items-center gap-1 text-left font-medium wrap-anywhere max-md:text-[12px]">
                 <Badge variant={field.tone ?? "info"}>{field.value}</Badge>
                 {field.special && (
-                  <Badge variant="outline">{t("特殊类型")}</Badge>
+                  <Badge variant="outline">
+                    {t("ip.profile.specialCategory")}
+                  </Badge>
                 )}
               </dd>
             </div>
@@ -237,30 +249,45 @@ export default function IpProfileGraph({
             if (!open) setSelected(null);
           }}
           title={active?.label ?? ""}
-          description={t("查看各类含义与当前 IP 的归类")}
+          description={t(
+            "ip.profile.exploreCategoriesAndThisIpSClassification",
+          )}
         >
           {active && (
             <>
-              <div className="ip-profile-current">
-                <span>{t("当前 IP")}</span>
-                <strong>{active.value}</strong>
-                {active.detail && <p>{active.detail}</p>}
+              <div className="rounded-[8px] bg-primary/10 p-3 text-[12px]">
+                <span className="mr-2 text-muted-foreground">
+                  {t("ip.profile.currentIp")}
+                </span>
+                <strong className="text-primary">{active.value}</strong>
+                {active.detail && (
+                  <p className="mt-[5px] leading-[1.6] wrap-anywhere">
+                    {active.detail}
+                  </p>
+                )}
               </div>
-              <dl className="ip-profile-catalog">
+              <dl className="grid gap-2">
                 {active.options.map((option) => (
                   <div
                     key={option.label}
                     data-current={option.current || undefined}
+                    className="rounded-[8px] border border-transparent bg-muted p-2.5 data-current:border-primary"
                   >
-                    <dt>
+                    <dt className="flex items-center justify-between gap-2 text-[12px]">
                       <strong>{option.label}</strong>
                       {option.status ? (
-                        <span>{option.status}</span>
+                        <span className={catalogTagClass}>{option.status}</span>
                       ) : (
-                        option.current && <span>{t("当前归类")}</span>
+                        option.current && (
+                          <span className={catalogTagClass}>
+                            {t("ip.profile.currentCategory")}
+                          </span>
+                        )
                       )}
                     </dt>
-                    <dd>{option.description}</dd>
+                    <dd className="mt-1 text-[12px] leading-[1.7] text-muted-foreground">
+                      {option.description}
+                    </dd>
                   </div>
                 ))}
               </dl>
